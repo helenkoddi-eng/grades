@@ -294,10 +294,27 @@ if (configParam) {
     }
 
     const currentLang = dict[config.l] || dict['ru'];
+    const storageKey = 'grade_scale_' + configParam;
     
-    // Текущий индекс слова (0-5)
+    // Текущий индекс слова (0-5) и позиция (0-100)
     let currentIndex = 5; 
+    let currentPercent = 100;
+
+    // Восстановление сохраненного значения (если есть)
+    try {
+        const savedData = localStorage.getItem(storageKey);
+        if (savedData) {
+            const data = JSON.parse(savedData);
+            if (typeof data.i === 'number' && typeof data.p === 'number') {
+                currentIndex = data.i;
+                currentPercent = data.p;
+            }
+        }
+    } catch(e) {}
+
+    // Установка начальных значений
     label.innerText = currentLang[currentIndex];
+    thumb.style.left = currentPercent + '%';
 
     // Логика Drag & Drop
     let isDragging = false;
@@ -326,6 +343,11 @@ if (configParam) {
             label.style.transform = 'scale(1.15)';
             setTimeout(() => { label.style.transform = 'scale(1)'; }, 150);
         }
+
+        // Сохраняем позицию для восстановления после перезагрузки
+        try {
+            localStorage.setItem(storageKey, JSON.stringify({ p: percent, i: currentIndex }));
+        } catch(e) {}
     }
 
     // События мыши
