@@ -76,6 +76,7 @@
         }
         .preview-box iframe { width: 100%; height: 100%; border: none; }
         .preview-hint { text-align: center; font-size: 12px; color: #777; margin-top: 10px; }
+        .instruction-box { font-size: 12px; color: #d35400; background: #fff3e0; padding: 10px; border-radius: 8px; margin-top: -5px; line-height: 1.4;}
 
         footer {
             margin-top: 15px; padding-top: 15px; border-top: 1px solid var(--border);
@@ -187,6 +188,14 @@
                     <span style="font-weight: 600; font-size: 14px;">Включить неоновое свечение</span>
                 </label>
                 
+                <div class="instruction-box" style="margin-top: 5px;">
+                    Если вам нужно <b>НЕСКОЛЬКО</b> шкал с оценками для доски Miro/Holst или слайда Genially и чтобы при этом шкалы "запоминали" оценки после перезагрузки страницы, то <b>НЕЛЬЗЯ просто скопировать и продублировать один и тот же виджет!</b> Вместо этого, чтобы все работало надежно:<br><br>
+                    1. Настройте шкалу (цвет, язык).<br>
+                    2. Нажмите «Скопировать код» &rarr; Вставьте код через iframe на доску (это будет Шкала №1, она запомнит свою оценку).<br>
+                    3. Вернитесь в редактор, <b>СНОВА</b> нажмите «Скопировать код» &rarr; Вставьте новый код через iframe на доску (это будет Шкала №2, она тоже запомнит свою оценку).<br>
+                    И так далее!
+                </div>
+
                 <button id="copyBtn" class="action-btn">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
                     Скопировать код
@@ -279,7 +288,7 @@ const configParam = urlParams.get('config');
 // ==========================================
 if (configParam) {
     document.getElementById('widget-container').style.display = 'flex';
-    let config = { l: 'ru', c: '#8a2be2', n: true };
+    let config = { l: 'ru', c: '#8a2be2', n: true, id: 'preview' };
     try { config = JSON.parse(decodeURIComponent(atob(configParam))); } catch(e){}
 
     const card = document.getElementById('widgetCard');
@@ -294,7 +303,9 @@ if (configParam) {
     }
 
     const currentLang = dict[config.l] || dict['ru'];
-    const storageKey = 'grade_scale_' + configParam;
+    
+    // Формируем уникальный ключ памяти, используя уникальный ID шкалы
+    const storageKey = 'grade_scale_' + (config.id || 'default');
     
     // Текущий индекс слова (0-5) и позиция (0-100)
     let currentIndex = 5; 
@@ -397,11 +408,15 @@ else {
     
     const baseUrl = window.location.href.split('?')[0];
 
+    // Генерируем уникальный ID для текущей сессии копирования
+    let currentInstanceId = Date.now().toString(36);
+
     function updateCode() {
         const config = { 
             l: langSelect.value, 
             c: colorPicker.value, 
-            n: neonToggle.checked 
+            n: neonToggle.checked,
+            id: currentInstanceId // Вшиваем уникальный ID в код виджета
         };
         const hash = btoa(encodeURIComponent(JSON.stringify(config)));
         previewFrame.src = `${baseUrl}?config=${hash}`;
@@ -420,6 +435,12 @@ else {
         const originalText = copyBtn.innerHTML;
         copyBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg> Скопировано!';
         copyBtn.style.background = '#27ae60';
+        
+        // ВАЖНО: Сразу после копирования генерируем НОВЫЙ ID, 
+        // чтобы следующий скопированный код был уникальным для Miro.
+        currentInstanceId = Date.now().toString(36) + Math.random().toString(36).substring(2,5);
+        updateCode();
+        
         setTimeout(() => { 
             copyBtn.innerHTML = originalText; 
             copyBtn.style.background = 'var(--primary)'; 
